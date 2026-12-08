@@ -2,8 +2,11 @@ import { app, BrowserWindow } from 'electron';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerIpcHandlers } from './ipc/register-ipc-handlers.js';
+import dotenv from "dotenv"
 
 const currentDirectory = fileURLToPath(new URL('.', import.meta.url));
+dotenv.config({path: "/.env"})
+export const appVer = process.env.APP_VERSION
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -30,6 +33,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  await initCacheStore();
   registerIpcHandlers();
   createWindow();
 
