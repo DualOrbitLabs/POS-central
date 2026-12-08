@@ -1,10 +1,8 @@
 import { alpha, createTheme } from '@mui/material/styles';
-
-const FONT_SANS = '"Inter", "Segoe UI", system-ui, -apple-system, sans-serif';
-const FONT_MONO = '"JetBrains Mono", "Cascadia Mono", "Consolas", monospace';
+import { RADIUS, SPACING, TOUCH, TRANSITIONS, TYPOGRAPHY } from './tokens.js';
 
 export const theme = createTheme({
-  spacing: 8, // 8pt spatial grid: 0.5 = 4px, 1 = 8px, 1.5 = 12px, 2 = 16px, 3 = 24px, 4 = 32px
+  spacing: SPACING.unit,
   palette: {
     mode: 'light',
     primary: { main: '#2563eb', dark: '#1d4ed8' },
@@ -13,10 +11,10 @@ export const theme = createTheme({
     text: { primary: '#101923', secondary: '#617080' },
     divider: '#e2e8f0',
   },
-  shape: { borderRadius: 8 },
+  shape: { borderRadius: RADIUS.md },
   typography: {
-    fontFamily: FONT_SANS,
-    fontFamilyMono: FONT_MONO,
+    fontFamily: TYPOGRAPHY.fontSans,
+    fontFamilyMono: TYPOGRAPHY.fontMono,
     h1: {
       fontSize: '1.75rem',
       fontWeight: 700,
@@ -67,7 +65,7 @@ export const theme = createTheme({
       },
       styleOverrides: {
         root: ({ theme: t }) => ({
-          transition: 'background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease',
+          transition: `background-color ${TRANSITIONS.fast}, border-color ${TRANSITIONS.fast}, color ${TRANSITIONS.fast}, transform ${TRANSITIONS.press}`,
           '&:focus-visible': {
             outline: `2px solid ${t.palette.primary.main}`,
             outlineOffset: 2,
@@ -84,9 +82,9 @@ export const theme = createTheme({
       },
       styleOverrides: {
         root: ({ theme: t }) => ({
-          minHeight: 48,
+          minHeight: TOUCH.pos,
           padding: '10px 16px',
-          borderRadius: 8,
+          borderRadius: RADIUS.md,
           '&:disabled': {
             opacity: 0.55,
           },
@@ -100,17 +98,22 @@ export const theme = createTheme({
           },
         }),
         sizeSmall: {
-          minHeight: 44,
+          minHeight: TOUCH.min,
           padding: '8px 12px',
+        },
+        sizeLarge: {
+          minHeight: TOUCH.large,
+          padding: '12px 20px',
+          fontSize: '1rem',
         },
       },
     },
     MuiIconButton: {
       styleOverrides: {
         root: ({ theme: t }) => ({
-          minWidth: 44,
-          minHeight: 44,
-          borderRadius: 8,
+          minWidth: TOUCH.min,
+          minHeight: TOUCH.min,
+          borderRadius: RADIUS.md,
           '&:hover': {
             backgroundColor: alpha(t.palette.text.primary, 0.06),
           },
@@ -120,8 +123,8 @@ export const theme = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: ({ theme: t }) => ({
-          minHeight: 48,
-          borderRadius: 8,
+          minHeight: TOUCH.pos,
+          borderRadius: RADIUS.md,
           backgroundColor: t.palette.background.paper,
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: t.palette.divider,
@@ -142,9 +145,9 @@ export const theme = createTheme({
     MuiToggleButton: {
       styleOverrides: {
         root: ({ theme: t }) => ({
-          minHeight: 48,
+          minHeight: TOUCH.pos,
           padding: '8px 16px',
-          borderRadius: 8,
+          borderRadius: RADIUS.md,
           textTransform: 'none',
           fontWeight: 600,
           borderColor: t.palette.divider,
@@ -163,7 +166,7 @@ export const theme = createTheme({
     MuiTab: {
       styleOverrides: {
         root: {
-          minHeight: 48,
+          minHeight: TOUCH.pos,
           textTransform: 'none',
           fontWeight: 600,
           padding: '12px 16px',
@@ -177,7 +180,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: ({ theme: t }) => ({
           border: `1px solid ${t.palette.divider}`,
-          borderRadius: 8,
+          borderRadius: RADIUS.md,
           boxShadow: 'none',
           backgroundImage: 'none',
         }),
@@ -200,7 +203,7 @@ export const theme = createTheme({
       styleOverrides: {
         paper: ({ theme: t }) => ({
           border: `1px solid ${t.palette.divider}`,
-          borderRadius: 12,
+          borderRadius: RADIUS.lg,
           boxShadow: '0 12px 32px rgba(16, 25, 35, 0.12)',
         }),
       },

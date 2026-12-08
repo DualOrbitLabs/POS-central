@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Box,
-  Button,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   Divider,
-  InputAdornment,
   Skeleton,
   Stack,
   Table,
@@ -16,16 +14,21 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { ReceiptText, RefreshCw, Search } from 'lucide-react';
+import { ReceiptText, RefreshCw } from 'lucide-react';
 import { PageHeader } from '../../components/layout/PageHeader.jsx';
-import { EmptyState } from '../../components/ui/EmptyState.jsx';
-import { MetricStrip } from '../../components/ui/MetricStrip.jsx';
-import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
+import {
+  EmptyState,
+  KeyValueRow,
+  MetricStrip,
+  PosButton,
+  SearchField,
+  StatusBadge,
+} from '../../components/ui/index.js';
+import { SX_PRESETS } from '../../design-system/index.js';
 import {
   formatCurrency,
   formatDateTime,
@@ -98,14 +101,14 @@ export function TransactionsModule({ onNavigateCheckout }) {
         title="Transacciones"
         subtitle="Historial operativo consultado vía window.pos.transactions.list."
         secondaryActions={
-          <Button
-            variant="outlined"
+          <PosButton
+            intent="secondary"
             size="small"
             onClick={loadTransactions}
             startIcon={<RefreshCw size={15} />}
           >
             Recargar
-          </Button>
+          </PosButton>
         }
         primaryActionLabel="Nueva venta"
         onPrimaryAction={onNavigateCheckout}
@@ -114,20 +117,11 @@ export function TransactionsModule({ onNavigateCheckout }) {
       <MetricStrip items={metrics} />
 
       <Stack spacing={2} sx={{ minWidth: 0 }}>
-        <TextField
+        <SearchField
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={setSearch}
           placeholder="Buscar por folio, referencia o método de pago…"
-          fullWidth
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Search size={18} />
-                </InputAdornment>
-              ),
-            },
-          }}
+          ariaLabel="Buscar transacciones"
         />
 
         {loading ? (
@@ -177,10 +171,7 @@ export function TransactionsModule({ onNavigateCheckout }) {
                   cursor: 'pointer',
                 }}
               >
-                <Stack
-                  direction="row"
-                  sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}
-                >
+                <Stack direction="row" sx={{ ...SX_PRESETS.rowBetween, mb: 0.5 }}>
                   <Typography variant="body2" className="font-mono" sx={{ fontWeight: 700 }}>
                     {tx.folio || tx.id}
                   </Typography>
@@ -188,11 +179,7 @@ export function TransactionsModule({ onNavigateCheckout }) {
                     {formatCurrency(tx.total)}
                   </Typography>
                 </Stack>
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-                >
+                <Stack direction="row" spacing={1} sx={SX_PRESETS.rowBetween}>
                   <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
                     {tx.reference || 'Venta'} ·{' '}
                     {PAYMENT_METHOD_LABELS[tx.paymentMethod] || tx.paymentMethod}
@@ -259,10 +246,7 @@ export function TransactionsModule({ onNavigateCheckout }) {
         {selectedTx && (
           <>
             <DialogTitle sx={{ pb: 1 }}>
-              <Stack
-                direction="row"
-                sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-              >
+              <Stack direction="row" sx={SX_PRESETS.rowBetween}>
                 <Typography variant="h2" className="font-mono">
                   {selectedTx.folio || selectedTx.id}
                 </Typography>
@@ -279,79 +263,51 @@ export function TransactionsModule({ onNavigateCheckout }) {
 
                 <Stack spacing={1}>
                   {(selectedTx.items || []).map((item, index) => (
-                    <Stack
+                    <KeyValueRow
                       key={item.id || index}
-                      direction="row"
-                      sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-                    >
-                      <Typography variant="body2">
-                        {item.quantity} × {item.name}
-                      </Typography>
-                      <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 600 }}>
-                        {formatCurrency(item.quantity * item.unitPrice)}
-                      </Typography>
-                    </Stack>
+                      label={`${item.quantity} × ${item.name}`}
+                      value={formatCurrency(item.quantity * item.unitPrice)}
+                    />
                   ))}
                 </Stack>
 
                 <Divider />
 
-                <Stack
-                  direction="row"
-                  sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-                >
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    Método de pago
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {PAYMENT_METHOD_LABELS[selectedTx.paymentMethod] ||
-                      selectedTx.paymentMethod}
-                  </Typography>
-                </Stack>
+                <KeyValueRow
+                  label="Método de pago"
+                  value={
+                    PAYMENT_METHOD_LABELS[selectedTx.paymentMethod] ||
+                    selectedTx.paymentMethod
+                  }
+                  tabular={false}
+                />
 
                 {selectedTx.paymentMethod === 'EFECTIVO' && (
                   <>
-                    <Stack
-                      direction="row"
-                      sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-                    >
-                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                        Recibido
-                      </Typography>
-                      <Typography variant="body2" className="tabular-nums">
-                        {formatCurrency(selectedTx.amountReceived)}
-                      </Typography>
-                    </Stack>
-                    <Stack
-                      direction="row"
-                      sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-                    >
-                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                        Cambio entregado
-                      </Typography>
-                      <Typography variant="body2" className="tabular-nums">
-                        {formatCurrency(selectedTx.changeGiven)}
-                      </Typography>
-                    </Stack>
+                    <KeyValueRow
+                      label="Recibido"
+                      value={formatCurrency(selectedTx.amountReceived)}
+                    />
+                    <KeyValueRow
+                      label="Cambio entregado"
+                      value={formatCurrency(selectedTx.changeGiven)}
+                    />
                   </>
                 )}
 
-                <Stack
-                  direction="row"
-                  sx={{ alignItems: 'center', justifyContent: 'space-between', pt: 0.5 }}
-                >
-                  <Typography variant="h6">Total</Typography>
-                  <Typography variant="h2" className="tabular-nums">
-                    {formatCurrency(selectedTx.total)}
-                  </Typography>
-                </Stack>
+                <KeyValueRow
+                  label="Total"
+                  value={formatCurrency(selectedTx.total)}
+                  strong
+                  sx={{ pt: 0.5 }}
+                />
               </Stack>
             </DialogContent>
             <Divider />
             <DialogActions sx={{ p: 2 }}>
-              <Button variant="outlined" onClick={() => setSelectedTx(null)}>
+              <PosButton intent="secondary" onClick={() => setSelectedTx(null)}>
                 Cerrar
-              </Button>
+              </PosButton>
             </DialogActions>
           </>
         )}

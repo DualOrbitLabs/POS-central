@@ -1,9 +1,14 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Divider, Snackbar, Stack, Typography } from '@mui/material';
+import { Alert, Box, Divider, Stack, Typography } from '@mui/material';
 import { RefreshCw } from 'lucide-react';
 import { PageHeader } from '../../components/layout/PageHeader.jsx';
-import { MetricStrip } from '../../components/ui/MetricStrip.jsx';
-import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
+import {
+  FeedbackSnackbar,
+  MetricStrip,
+  PosButton,
+  PosSection,
+  StatusBadge,
+} from '../../components/ui/index.js';
 import { formatDateTime } from '../../services/posBridge.js';
 
 const PRELOAD_CHANNELS = [
@@ -65,14 +70,14 @@ export function ServerModule({
         title="Servidor y Sincronización"
         subtitle="Estado del puente IPC (preload ↔ main) y cola de sincronización offline."
         secondaryActions={
-          <Button
-            variant="outlined"
+          <PosButton
+            intent="secondary"
             size="small"
             onClick={onRefreshStatus}
             disabled={syncing}
           >
             Consultar estado
-          </Button>
+          </PosButton>
         }
         primaryActionLabel={syncing ? 'Sincronizando…' : 'Sincronizar pendientes'}
         primaryActionIcon={<RefreshCw size={18} />}
@@ -91,22 +96,7 @@ export function ServerModule({
           </Alert>
         )}
 
-        <Box
-          sx={{
-            p: 2.5,
-            border: 1,
-            borderColor: 'divider',
-            borderRadius: 1,
-            backgroundColor: 'background.paper',
-          }}
-        >
-          <Typography
-            variant="caption"
-            sx={{ color: 'text.secondary', fontWeight: 700, display: 'block', mb: 1.5 }}
-          >
-            CONTRATO ACTIVO CON PRELOAD (window.pos)
-          </Typography>
-
+        <PosSection title="Contrato activo con preload (window.pos)">
           <Stack divider={<Divider />} spacing={1}>
             {PRELOAD_CHANNELS.map(({ channel, api }) => (
               <Stack
@@ -123,7 +113,11 @@ export function ServerModule({
                   <Typography variant="body2" className="font-mono" sx={{ fontWeight: 700 }}>
                     {api}
                   </Typography>
-                  <Typography variant="caption" className="font-mono" sx={{ color: 'text.secondary' }}>
+                  <Typography
+                    variant="caption"
+                    className="font-mono"
+                    sx={{ color: 'text.secondary' }}
+                  >
                     IPC: {channel}
                   </Typography>
                 </Box>
@@ -131,25 +125,10 @@ export function ServerModule({
               </Stack>
             ))}
           </Stack>
-        </Box>
+        </PosSection>
       </Stack>
 
-      <Snackbar
-        open={Boolean(feedback)}
-        autoHideDuration={4000}
-        onClose={() => setFeedback(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      >
-        {feedback ? (
-          <Alert
-            severity={feedback.severity}
-            onClose={() => setFeedback(null)}
-            variant="filled"
-          >
-            {feedback.message}
-          </Alert>
-        ) : undefined}
-      </Snackbar>
+      <FeedbackSnackbar feedback={feedback} onClose={() => setFeedback(null)} />
     </Box>
   );
 }

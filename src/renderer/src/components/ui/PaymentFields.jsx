@@ -1,14 +1,7 @@
-import {
-  alpha,
-  Box,
-  Button,
-  InputAdornment,
-  Stack,
-  TextField,
-  Typography,
-  useTheme,
-} from '@mui/material';
+import { alpha, Box, Button, Stack, Typography, useTheme } from '@mui/material';
+import { SX_PRESETS } from '../../design-system/tokens.js';
 import { formatCurrency, PAYMENT_METHODS } from '../../services/posBridge.js';
+import { MoneyInput } from './MoneyInput.jsx';
 
 const QUICK_BILLS = [50, 100, 200, 500, 1000];
 
@@ -32,11 +25,8 @@ export function PaymentFields({
   return (
     <Stack spacing={2}>
       <Box>
-        <Typography
-          variant="caption"
-          sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', mb: 1 }}
-        >
-          MÉTODO DE PAGO
+        <Typography variant="caption" sx={{ ...SX_PRESETS.sectionLabel, mb: 1 }}>
+          Método de pago
         </Typography>
         <Box
           sx={{
@@ -74,46 +64,23 @@ export function PaymentFields({
       </Box>
 
       {isCash && (
-        <Box
-          sx={{
-            p: 2,
-            border: 1,
-            borderColor: 'divider',
-            borderRadius: 1,
-            backgroundColor: 'background.default',
-          }}
-        >
+        <Box sx={SX_PRESETS.surfaceSubtle}>
           <Stack spacing={1.5}>
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
               spacing={1.5}
               sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
             >
-              <TextField
+              <MoneyInput
                 label="Efectivo recibido"
                 value={amountReceived}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/[^0-9.]/g, '');
-                  onChangeAmountReceived?.(val);
-                }}
+                onChange={onChangeAmountReceived}
                 fullWidth
-                slotProps={{
-                  htmlInput: {
-                    inputMode: 'decimal',
-                    className: 'tabular-nums',
-                  },
-                  input: {
-                    startAdornment: <InputAdornment position="start">$</InputAdornment>,
-                  },
-                }}
               />
 
               <Box sx={{ minWidth: 160, textAlign: { xs: 'left', sm: 'right' } }}>
-                <Typography
-                  variant="caption"
-                  sx={{ color: 'text.secondary', fontWeight: 600 }}
-                >
-                  {numericReceived >= total ? 'CAMBIO' : 'RESTANTE'}
+                <Typography variant="caption" sx={SX_PRESETS.sectionLabel}>
+                  {numericReceived >= total ? 'Cambio' : 'Restante'}
                 </Typography>
                 <Typography
                   variant="h2"

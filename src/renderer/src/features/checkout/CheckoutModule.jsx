@@ -1,20 +1,19 @@
 import { useMemo, useState } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  Divider,
-  IconButton,
-  InputAdornment,
-  Snackbar,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { Minus, Plus, ShoppingBasket, Trash2, Wallet } from 'lucide-react';
+import { Box, Divider, IconButton, Stack, TextField, Typography } from '@mui/material';
+import { Plus, ShoppingBasket, Trash2, Wallet } from 'lucide-react';
 import { PageHeader } from '../../components/layout/PageHeader.jsx';
-import { EmptyState } from '../../components/ui/EmptyState.jsx';
-import { PaymentDialog } from '../../components/ui/PaymentDialog.jsx';
+import {
+  ConfirmDialog,
+  EmptyState,
+  FeedbackSnackbar,
+  KeyValueRow,
+  MoneyInput,
+  PaymentDialog,
+  PosButton,
+  PosSection,
+  QuantityStepper,
+} from '../../components/ui/index.js';
+import { SX_PRESETS } from '../../design-system/index.js';
 import { formatCurrency, posBridge } from '../../services/posBridge.js';
 
 export function CheckoutModule({ onTransactionCreated }) {
@@ -24,6 +23,7 @@ export function CheckoutModule({ onTransactionCreated }) {
   const [itemPrice, setItemPrice] = useState('');
   const [cart, setCart] = useState([]);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
   const total = useMemo(
@@ -61,14 +61,10 @@ export function CheckoutModule({ onTransactionCreated }) {
     setItemPrice('');
   };
 
-  const updateItemQty = (id, delta) => {
+  const setItemQuantity = (id, nextQty) => {
     setCart((prev) =>
       prev
-        .map((item) =>
-          item.id === id
-            ? { ...item, quantity: Math.max(0, item.quantity + delta) }
-            : item,
-        )
+        .map((item) => (item.id === id ? { ...item, quantity: nextQty } : item))
         .filter((item) => item.quantity > 0),
     );
   };
@@ -103,14 +99,14 @@ export function CheckoutModule({ onTransactionCreated }) {
         subtitle="Captura de conceptos y registro de cobros vía window.pos.transactions.create."
         secondaryActions={
           cart.length > 0 ? (
-            <Button
-              variant="outlined"
+            <PosButton
+              intent="secondary"
               size="small"
-              onClick={() => setCart([])}
+              onClick={() => setClearConfirmOpen(true)}
               startIcon={<Trash2 size={15} />}
             >
               Limpiar ticket
-            </Button>
+            </PosButton>
           ) : null
         }
         primaryActionLabel={`Cobrar ${cart.length > 0 ? formatCurrency(total) : ''}`.trim()}
@@ -119,56 +115,22 @@ export function CheckoutModule({ onTransactionCreated }) {
         onPrimaryAction={() => setPaymentOpen(true)}
       />
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: {
-            xs: 'minmax(0, 1fr)',
-            md: 'minmax(0, 1.15fr) minmax(0, 0.85fr)',
-          },
-          gap: 3,
-          alignItems: 'start',
-        }}
-      >
+      <Box sx={SX_PRESETS.gridSplitCheckout}>
         {/* Left: Item & reference capture */}
-        <Box
-          sx={{
-            p: 2.5,
-            border: 1,
-            borderColor: 'divider',
-            borderRadius: 1,
-            backgroundColor: 'background.paper',
-            minWidth: 0,
-          }}
-        >
+        <PosSection title="Referencia y captura de conceptos">
           <Stack spacing={2.5}>
-            <Box>
-              <Typography
-                variant="caption"
-                sx={{ color: 'text.secondary', fontWeight: 700, display: 'block', mb: 1 }}
-              >
-                REFERENCIA DE OPERACIÓN (OPCIONAL)
-              </Typography>
-              <TextField
-                label="Referencia / Cliente / Folio externo"
-                value={reference}
-                onChange={(e) => setReference(e.target.value)}
-                placeholder="Ej. Mostrador Caja 1 o #Orden"
-                fullWidth
-              />
-            </Box>
+            <TextField
+              label="Referencia / Cliente / Folio externo (opcional)"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+              placeholder="Ej. Mostrador Caja 1 o #Orden"
+              fullWidth
+            />
 
             <Divider />
 
             <Box component="form" onSubmit={handleAddItem}>
               <Stack spacing={2}>
-                <Typography
-                  variant="caption"
-                  sx={{ color: 'text.secondary', fontWeight: 700, display: 'block' }}
-                >
-                  AGREGAR CONCEPTO AL TICKET
-                </Typography>
-
                 <TextField
                   label="Concepto / Producto / Servicio"
                   value={itemName}
@@ -178,16 +140,7 @@ export function CheckoutModule({ onTransactionCreated }) {
                   fullWidth
                 />
 
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: {
-                      xs: 'minmax(0, 1fr)',
-                      sm: 'repeat(2, minmax(0, 1fr))',
-                    },
-                    gap: 1.5,
-                  }}
-                >
+                <Box sx={SX_PRESETS.gridTwoCol}>
                   <TextField
                     label="Cantidad"
                     value={itemQty}
@@ -201,68 +154,42 @@ export function CheckoutModule({ onTransactionCreated }) {
                     }}
                   />
 
-                  <TextField
+                  <MoneyInput
                     label="Precio unitario"
                     value={itemPrice}
-                    onChange={(e) =>
-                      setItemPrice(e.target.value.replace(/[^0-9.]/g, ''))
-                    }
-                    placeholder="0.00"
+                    onChange={setItemPrice}
                     required
-                    slotProps={{
-                      htmlInput: {
-                        inputMode: 'decimal',
-                        className: 'tabular-nums',
-                      },
-                      input: {
-                        startAdornment: <InputAdornment position="start">$</InputAdornment>,
-                      },
-                    }}
                   />
                 </Box>
 
-                <Button
+                <PosButton
                   type="submit"
-                  variant="outlined"
+                  intent="secondary"
                   disabled={!canAddItem}
                   startIcon={<Plus size={18} />}
                   fullWidth
                 >
                   Agregar al ticket
-                </Button>
+                </PosButton>
               </Stack>
             </Box>
           </Stack>
-        </Box>
+        </PosSection>
 
         {/* Right: Active ticket summary */}
-        <Box
-          sx={{
-            p: 2.5,
-            border: 1,
-            borderColor: 'divider',
-            borderRadius: 1,
-            backgroundColor: 'background.paper',
-            minWidth: 0,
-          }}
+        <PosSection
+          title="Ticket actual"
+          action={
+            <Typography
+              variant="caption"
+              className="tabular-nums"
+              sx={{ color: 'text.secondary', fontWeight: 600 }}
+            >
+              {totalUnits} {totalUnits === 1 ? 'unidad' : 'unidades'}
+            </Typography>
+          }
         >
           <Stack spacing={2}>
-            <Stack
-              direction="row"
-              sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-            >
-              <Typography variant="h3">Ticket actual</Typography>
-              <Typography
-                variant="caption"
-                className="tabular-nums"
-                sx={{ color: 'text.secondary', fontWeight: 600 }}
-              >
-                {totalUnits} {totalUnits === 1 ? 'unidad' : 'unidades'}
-              </Typography>
-            </Stack>
-
-            <Divider />
-
             {cart.length === 0 ? (
               <EmptyState
                 icon={ShoppingBasket}
@@ -276,7 +203,7 @@ export function CheckoutModule({ onTransactionCreated }) {
                     key={item.id}
                     direction="row"
                     spacing={1.5}
-                    sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+                    sx={SX_PRESETS.rowBetween}
                   >
                     <Box sx={{ minWidth: 0, flex: 1 }}>
                       <Typography variant="body1" noWrap sx={{ fontWeight: 600 }}>
@@ -291,34 +218,17 @@ export function CheckoutModule({ onTransactionCreated }) {
                       </Typography>
                     </Box>
 
-                    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                      <IconButton
-                        aria-label={`Restar ${item.name}`}
-                        size="small"
-                        onClick={() => updateItemQty(item.id, -1)}
-                      >
-                        <Minus size={15} />
-                      </IconButton>
-                      <Typography
-                        variant="body2"
-                        className="tabular-nums"
-                        sx={{ minWidth: 28, textAlign: 'center', fontWeight: 700 }}
-                      >
-                        {item.quantity}
-                      </Typography>
-                      <IconButton
-                        aria-label={`Sumar ${item.name}`}
-                        size="small"
-                        onClick={() => updateItemQty(item.id, 1)}
-                      >
-                        <Plus size={15} />
-                      </IconButton>
-                    </Stack>
+                    <QuantityStepper
+                      value={item.quantity}
+                      min={0}
+                      label={item.name}
+                      onChange={(nextQty) => setItemQuantity(item.id, nextQty)}
+                    />
 
                     <Stack
                       direction="row"
                       spacing={0.5}
-                      sx={{ alignItems: 'center', flexShrink: 0 }}
+                      sx={{ ...SX_PRESETS.rowCenter, flexShrink: 0 }}
                     >
                       <Typography
                         variant="body1"
@@ -342,19 +252,9 @@ export function CheckoutModule({ onTransactionCreated }) {
 
             <Divider />
 
-            <Stack
-              direction="row"
-              sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}
-            >
-              <Typography variant="body1" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                Total a cobrar
-              </Typography>
-              <Typography variant="h1" className="tabular-nums">
-                {formatCurrency(total)}
-              </Typography>
-            </Stack>
+            <KeyValueRow label="Total a cobrar" value={formatCurrency(total)} strong />
           </Stack>
-        </Box>
+        </PosSection>
       </Box>
 
       <PaymentDialog
@@ -366,22 +266,20 @@ export function CheckoutModule({ onTransactionCreated }) {
         onConfirm={handleConfirmPayment}
       />
 
-      <Snackbar
-        open={Boolean(feedback)}
-        autoHideDuration={4000}
-        onClose={() => setFeedback(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      >
-        {feedback ? (
-          <Alert
-            severity={feedback.severity}
-            onClose={() => setFeedback(null)}
-            variant="filled"
-          >
-            {feedback.message}
-          </Alert>
-        ) : undefined}
-      </Snackbar>
+      <ConfirmDialog
+        open={clearConfirmOpen}
+        title="¿Limpiar ticket actual?"
+        description="Se eliminarán todos los conceptos capturados en esta venta en curso."
+        confirmLabel="Sí, limpiar"
+        intent="danger"
+        onClose={() => setClearConfirmOpen(false)}
+        onConfirm={() => {
+          setCart([]);
+          setClearConfirmOpen(false);
+        }}
+      />
+
+      <FeedbackSnackbar feedback={feedback} onClose={() => setFeedback(null)} />
     </Box>
   );
 }
