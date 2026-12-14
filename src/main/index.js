@@ -2,11 +2,11 @@ import { app, BrowserWindow } from 'electron';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerIpcHandlers } from './ipc/register-ipc-handlers.js';
-import dotenv from "dotenv"
+import { initCacheStore } from './services/caching-service.js';
+import { serverSyncService } from './services/server-sync-service.js';
 
 const currentDirectory = fileURLToPath(new URL('.', import.meta.url));
-dotenv.config({path: "/.env"})
-export const appVer = process.env.APP_VERSION
+export const appVer = process.env.APP_VERSION || app.getVersion();
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -32,14 +32,19 @@ function createWindow() {
   }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   await initCacheStore();
   registerIpcHandlers();
+  serverSyncService.startAutoSync();
   createWindow();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+});
+
+app.on('before-quit', () => {
+  serverSyncService.stopAutoSync();
 });
 
 app.on('window-all-closed', () => {

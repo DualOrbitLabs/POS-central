@@ -13,35 +13,46 @@ function App() {
   });
   const [serverStatus, setServerStatus] = useState({
     connected: false,
+    online: false,
+    maintenance: false,
+    state: 'offline',
     pendingCount: 0,
+    failedCount: 0,
+    unsyncedCount: 0,
     lastSyncedAt: null,
     bridgeSource: 'local-preview',
   });
   const [syncing, setSyncing] = useState(false);
 
-  const refreshShellState = useCallback(async () => {
+  const refreshShellState = useCallback(async (statusOptions) => {
     const [{ items }, status] = await Promise.all([
       posBridge.transactions.list(),
-      posBridge.server.getStatus(),
+      posBridge.server.getStatus(statusOptions),
     ]);
+
+    const unsyncedCount =
+      status.unsyncedCount ??
+      (status.pendingCount ?? 0) + (status.failedCount ?? 0);
 
     setModuleCounts({
       transactions: items.length,
-      server: status.pendingCount ?? 0,
+      server: unsyncedCount,
     });
     setServerStatus(status);
+    return status;
   }, []);
 
   useEffect(() => {
     refreshShellState();
-    return posBridge.subscribe(refreshShellState);
+    return posBridge.subscribe(() => refreshShellState());
   }, [refreshShellState]);
 
   const handleSyncPending = async () => {
     setSyncing(true);
     try {
-      await posBridge.server.syncPending();
-      await refreshShellState();
+      const result = await posBridge.server.syncPending();
+      await refreshShellState({ forceRefresh: true });
+      return result;
     } finally {
       setSyncing(false);
     }
@@ -66,7 +77,7 @@ function App() {
         <ServerModule
           serverStatus={serverStatus}
           syncing={syncing}
-          onRefreshStatus={refreshShellState}
+          onRefreshStatus={() => refreshShellState({ forceRefresh: true })}
           onSyncPending={handleSyncPending}
         />
       )}

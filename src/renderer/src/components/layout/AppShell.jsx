@@ -31,9 +31,18 @@ const NAV_ITEMS = [
 ];
 
 function SyncStatusPanel({ serverStatus, syncing, onSync }) {
-  const pendingCount = serverStatus?.pendingCount ?? 0;
-  const isIpcConnected =
-    serverStatus?.bridgeSource === 'ipc' && Boolean(serverStatus?.connected);
+  const pendingCount =
+    serverStatus?.unsyncedCount ??
+    (serverStatus?.pendingCount ?? 0) + (serverStatus?.failedCount ?? 0);
+  const isIpc = serverStatus?.bridgeSource === 'ipc';
+  const isIpcConnected = isIpc && Boolean(serverStatus?.connected);
+  const statusLabel = !isIpc
+    ? 'Modo Local'
+    : serverStatus?.maintenance
+      ? 'Mantenimiento'
+      : isIpcConnected
+        ? 'Servidor en línea'
+        : 'Modo Offline';
 
   return (
     <Box
@@ -59,7 +68,7 @@ function SyncStatusPanel({ serverStatus, syncing, onSync }) {
             {isIpcConnected ? <Wifi size={16} /> : <WifiOff size={16} />}
           </Box>
           <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
-            {isIpcConnected ? 'Servidor en línea' : 'Modo Local'}
+            {statusLabel}
           </Typography>
         </Stack>
         <Typography
@@ -278,11 +287,14 @@ export function AppShell({
               variant="outlined"
               size="small"
               onClick={onSync}
-              disabled={syncing || (serverStatus?.pendingCount ?? 0) === 0}
+              disabled={
+                syncing ||
+                (serverStatus?.unsyncedCount ?? serverStatus?.pendingCount ?? 0) === 0
+              }
               startIcon={<RefreshCw size={14} />}
               className="tabular-nums"
             >
-              {serverStatus?.pendingCount ?? 0} pend.
+              {serverStatus?.unsyncedCount ?? serverStatus?.pendingCount ?? 0} pend.
             </Button>
           </Box>
 

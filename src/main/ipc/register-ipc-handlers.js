@@ -7,8 +7,8 @@ export function registerIpcHandlers() {
   // Register transaction handlers
   ipcMain.handle('transactions:list', () => transactionService.list());
   ipcMain.handle('transactions:create', (_event, input) => transactionService.create(input));
-  
+
   // Register server handlers
-  ipcMain.handle('server:status', () => serverSyncService.getStatus());
+  ipcMain.handle('server:status', (_event, options) => serverSyncService.getStatus(options));
   ipcMain.handle('server:sync', () => serverSyncService.syncPending());
 }

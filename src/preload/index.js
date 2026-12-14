@@ -6,7 +6,7 @@ const posApi = Object.freeze({
     create: (input) => ipcRenderer.invoke('transactions:create', input),
   }),
   server: Object.freeze({
-    getStatus: () => ipcRenderer.invoke('server:status'),
+    getStatus: (options) => ipcRenderer.invoke('server:status', options),
     syncPending: () => ipcRenderer.invoke('server:sync'),
   }),
 });

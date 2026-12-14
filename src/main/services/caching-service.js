@@ -1,14 +1,23 @@
-import { app } from "electron";
 import path from "node:path";
 import fs from "node:fs/promises";
-import Store from "electron-store";
 
 let store = null;
 let cacheDir = null;
 const DEFAULT_MAX_AGE_MS = 5 * 60 * 1000;
 
-export async function initCacheStore() {
+export async function initCacheStore(customStore = null) {
+  if (customStore) {
+    store = customStore;
+    cacheDir = null;
+    return store;
+  }
+
   if (store) return store;
+
+  const [{ app }, { default: Store }] = await Promise.all([
+    import("electron"),
+    import("electron-store"),
+  ]);
 
   cacheDir = path.join(app.getPath("userData"), "cache");
   await fs.mkdir(cacheDir, { recursive: true });
@@ -22,9 +31,20 @@ export async function initCacheStore() {
   return store;
 }
 
+export function isCacheInitialized() {
+  return store !== null;
+}
+
+export function resetCacheStore() {
+  store = null;
+  cacheDir = null;
+}
+
 function requireStore() {
   if (!store) {
-    throw new Error("Cache store not initialized. Call initCacheStore() in app.whenReady().");
+    throw new Error(
+      "Cache store not initialized. Call initCacheStore() in app.whenReady().",
+    );
   }
   return store;
 }
@@ -35,12 +55,14 @@ function isOldEnough(timestamp, maxAgeMs = DEFAULT_MAX_AGE_MS) {
 
 export function shouldFetchDatum(key, maxAgeMs = DEFAULT_MAX_AGE_MS) {
   const entry = requireStore().get(key, null);
-  if (!entry) return true;
+  if (!entry || typeof entry.savedAt !== "number") return true;
   return isOldEnough(entry.savedAt, maxAgeMs);
 }
 
 export function saveWithTimestamp(key, value) {
-  requireStore().set(key, { value, savedAt: Date.now() });
+  const entry = { value, savedAt: Date.now() };
+  requireStore().set(key, entry);
+  return entry;
 }
 
 export function loadFromCache(key) {

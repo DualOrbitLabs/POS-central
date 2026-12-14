@@ -197,23 +197,36 @@ export const posBridge = {
           return created;
         },
       );
+      if (source === 'ipc') {
+        emitUpdate();
+      }
       return { transaction: data, bridgeSource: source };
     },
   },
 
   server: {
-    async getStatus() {
+    async getStatus(options) {
       const { data, source } = await invokePreloadOrFallback(
         (api) => api.server?.getStatus,
-        [],
-        async () => ({
-          connected: false,
-          state: 'offline',
-          pendingCount: localStore.transactions.filter(
+        options ? [options] : [],
+        async () => {
+          const pendingCount = localStore.transactions.filter(
             (tx) => tx.syncStatus === 'PENDING_SYNC',
-          ).length,
-          lastSyncedAt: localStore.lastSyncedAt,
-        }),
+          ).length;
+          const failedCount = localStore.transactions.filter(
+            (tx) => tx.syncStatus === 'FAILED',
+          ).length;
+          return {
+            connected: false,
+            online: false,
+            maintenance: false,
+            state: 'offline',
+            pendingCount,
+            failedCount,
+            unsyncedCount: pendingCount + failedCount,
+            lastSyncedAt: localStore.lastSyncedAt,
+          };
+        },
       );
       return {
         ...data,
@@ -228,7 +241,7 @@ export const posBridge = {
         async () => {
           let syncedCount = 0;
           localStore.transactions = localStore.transactions.map((tx) => {
-            if (tx.syncStatus === 'PENDING_SYNC') {
+            if (tx.syncStatus === 'PENDING_SYNC' || tx.syncStatus === 'FAILED') {
               syncedCount += 1;
               return { ...tx, syncStatus: 'SYNCED' };
             }
@@ -238,11 +251,19 @@ export const posBridge = {
           emitUpdate();
           return {
             syncedCount,
+            failedCount: 0,
             pendingCount: 0,
+            unsyncedCount: 0,
+            connected: true,
+            online: true,
+            state: 'online',
             lastSyncedAt: localStore.lastSyncedAt,
           };
         },
       );
+      if (source === 'ipc') {
+        emitUpdate();
+      }
       return {
         ...data,
         bridgeSource: source,
